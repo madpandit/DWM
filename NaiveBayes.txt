@@ -1,0 +1,62 @@
+# Install dependencies (only needed once per Kaggle session)
+!pip install scikit-learn pandas matplotlib
+# --- IMPORTS ---
+import pandas as pd
+from sklearn.preprocessing import LabelEncoder
+from sklearn.naive_bayes import GaussianNB
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier, plot_tree
+from sklearn.metrics import accuracy_score
+import matplotlib.pyplot as plt
+import os
+# --- FIND YOUR CSV AUTOMATICALLY ---
+# This finds your uploaded dataset in /kaggle/input, no need to manually edit paths
+base_path = "/kaggle/input"
+csv_path = None
+for root, dirs, files in os.walk(base_path):
+    for file in files:
+        if file.lower().endswith(".csv"):
+            csv_path = os.path.join(root, file)
+            break
+    if csv_path:
+        break
+if not csv_path:
+    raise FileNotFoundError("❌ No CSV file found in /kaggle/input. Please upload your dataset via 'Add Data' → 'Upload Dataset'.")
+print(f"✅ CSV file found at: {csv_path}")
+# --- LOAD DATA ---
+df = pd.read_csv(csv_path)
+print("✅ Data loaded successfully!")
+print(df.head())
+# --- DATA PREPROCESSING ---
+# Assume your dataset has columns: outlook, temp, humidity, windy, play
+inputs = df.drop('play', axis='columns')
+target = df['play']
+# Encode categorical columns
+le = LabelEncoder()
+for col in ['outlook', 'temp', 'humidity', 'windy']:
+    inputs[col + '_n'] = le.fit_transform(inputs[col])
+# Drop original categorical columns
+inputs_n = inputs.drop(['outlook', 'temp', 'humidity', 'windy'], axis='columns')
+# --- SPLIT DATA ---
+X_train, X_test, y_train, y_test = train_test_split(inputs_n, target, test_size=0.2, random_state=42)
+# --- MODEL 1: Naive Bayes ---
+nb_model = GaussianNB()
+nb_model.fit(X_train, y_train)
+nb_accuracy = nb_model.score(X_test, y_test)
+print(f"🎯 Naive Bayes Model Accuracy: {nb_accuracy:.2f}")
+# Example prediction: Outlook=Sunny(2), Temp=Hot(1), Humidity=High(0), Windy=False(0)
+prediction = nb_model.predict([[2, 1, 0, 0]])
+print(f"🔮 Prediction for given conditions: {prediction}")
+# --- MODEL 2: Decision Tree ---
+dt_model = DecisionTreeClassifier(max_depth=5, random_state=42)
+dt_model.fit(X_train, y_train)
+predictions = dt_model.predict(X_test)
+dt_accuracy = accuracy_score(y_test, predictions)
+print(f"🌳 Decision Tree Model Accuracy: {dt_accuracy:.2f}")
+# --- VISUALIZATION ---
+feature_names = inputs_n.columns.tolist()
+class_names = target.unique().tolist()
+plt.figure(figsize=(15, 10))
+plot_tree(dt_model, filled=True, feature_names=feature_names, class_names=class_names)
+plt.title("Decision Tree Visualization")
+plt.show()

@@ -1,0 +1,36 @@
+# Install dependencies (only needed once per Kaggle session)
+!pip install scikit-learn numpy matplotlib
+# --- IMPORTS ---
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.cluster import KMeans
+# --- DATA ---
+X = np.array([
+    [1, 2],
+    [1.5, 1.8],
+    [5, 8],
+    [8, 8],
+    [1, 0.6],
+    [9, 11]
+])
+# --- MODEL TRAINING ---
+kmeans = KMeans(n_clusters=2, init='k-means++', n_init=10, random_state=0)
+kmeans.fit(X)
+# --- RESULTS ---
+cluster_labels = kmeans.labels_
+cluster_centroids = kmeans.cluster_centers_
+print("Cluster Labels:", cluster_labels)
+print("Cluster Centroids:\n", cluster_centroids)
+# --- VISUALIZATION: Elbow Method ---
+inertias = []
+for i in range(1, 6):  # Test k from 1 to 5
+    kmeans = KMeans(n_clusters=i, n_init=10, random_state=0)
+    kmeans.fit(X)
+    inertias.append(kmeans.inertia_)
+plt.figure(figsize=(8, 5))
+plt.plot(range(1, 6), inertias, marker='o')
+plt.title('Elbow Method')
+plt.xlabel('Number of clusters (k)')
+plt.ylabel('Inertia')
+plt.grid(True)
+plt.show()

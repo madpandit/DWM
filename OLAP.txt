@@ -1,0 +1,61 @@
+-- OLAP OPERATIONS (SQLite, 3×3)
+PRAGMA foreign_keys = ON;
+
+-- tiny schema + data
+CREATE TABLE dim_product(product_id INTEGER PRIMARY KEY, product_name TEXT, category TEXT);
+CREATE TABLE dim_customer(customer_id INTEGER PRIMARY KEY, customer_name TEXT, region TEXT);
+CREATE TABLE dim_date(date_key TEXT PRIMARY KEY);
+CREATE TABLE fact_sales(
+  sale_id INTEGER PRIMARY KEY, date_key TEXT, product_id INTEGER, customer_id INTEGER,
+  quantity INTEGER, unit_price REAL, total_amount REAL,
+  FOREIGN KEY(product_id) REFERENCES dim_product(product_id),
+  FOREIGN KEY(customer_id) REFERENCES dim_customer(customer_id),
+  FOREIGN KEY(date_key) REFERENCES dim_date(date_key)
+);
+
+INSERT INTO dim_product VALUES
+ (1,'Phone','Electronics'),(2,'Laptop','Electronics'),(3,'Shirt','Apparel');
+INSERT INTO dim_customer VALUES
+ (101,'Alice','North'),(102,'Bob','South'),(103,'Charlie','North');
+INSERT INTO dim_date VALUES
+ ('2025-01-02'),('2025-01-05'),('2025-01-10');
+INSERT INTO fact_sales VALUES
+ (1,'2025-01-02',1,101,1,700,700),
+ (2,'2025-01-05',2,102,1,1200,1200),
+ (3,'2025-01-10',3,103,2,30,60);
+
+-- 1) Slice
+SELECT 'Slice' tag, SUM(f.total_amount) total_sales
+FROM fact_sales f JOIN dim_customer c ON f.customer_id=c.customer_id
+WHERE c.region='North';
+
+-- 2) Dice
+SELECT 'Dice' tag, SUM(f.total_amount) sales
+FROM fact_sales f JOIN dim_customer c ON f.customer_id=c.customer_id
+JOIN dim_product p ON f.product_id=p.product_id
+WHERE c.region='North' AND p.category='Electronics';
+
+-- 3) Rollup (emulated)
+SELECT p.category, p.product_name, SUM(f.total_amount) sales
+FROM fact_sales f JOIN dim_product p ON f.product_id=p.product_id
+GROUP BY p.category, p.product_name
+UNION ALL
+SELECT p.category, NULL, SUM(f.total_amount)
+FROM fact_sales f JOIN dim_product p ON f.product_id=p.product_id
+GROUP BY p.category
+UNION ALL
+SELECT 'All', NULL, SUM(total_amount) FROM fact_sales;
+
+-- 4) Drilldown
+SELECT SUBSTR(date_key,1,7) month, SUM(total_amount) sales FROM fact_sales GROUP BY month;
+SELECT date_key, SUM(total_amount) sales FROM fact_sales WHERE SUBSTR(date_key,1,7)='2025-01' GROUP BY date_key;
+
+-- 5) Pivot
+SELECT p.product_name,
+ SUM(CASE WHEN c.region='North' THEN f.total_amount ELSE 0 END) AS North,
+ SUM(CASE WHEN c.region='South' THEN f.total_amount ELSE 0 END) AS South,
+ SUM(f.total_amount) AS Total
+FROM fact_sales f
+JOIN dim_product p ON f.product_id=p.product_id
+JOIN dim_customer c ON f.customer_id=c.customer_id
+GROUP BY p.product_name;

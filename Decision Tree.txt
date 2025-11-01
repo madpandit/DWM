@@ -1,0 +1,31 @@
+# Install dependencies (only needed once per session)
+!pip install scikit-learn numpy matplotlib
+# --- IMPORTS FIRST ---
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier, plot_tree
+from sklearn.metrics import accuracy_score
+import matplotlib.pyplot as plt
+# --- DATA GENERATION ---
+# Generate some sample data
+X = np.random.rand(100, 10)   # 100 samples, 10 features
+Y = np.random.randint(0, 2, 100)  # 100 labels (0 or 1)
+# --- SPLIT THE DATA ---
+X_train, X_test, Y_train, Y_test = train_test_split(X, Y, test_size=0.2, random_state=42)
+print("Data generated and split into training and testing sets.")
+# --- MODEL TRAINING ---
+model = DecisionTreeClassifier(max_depth=5)
+model.fit(X_train, Y_train)
+# --- EVALUATION ---
+predictions = model.predict(X_test)
+accuracy = accuracy_score(Y_test, predictions)
+print("Accuracy:", accuracy)
+# --- FEATURE NAMES AND CLASS NAMES ---
+feature_names = [f"feature_{i}" for i in range(X.shape[1])]
+class_names = [str(c) for c in np.unique(Y)]
+print("Feature names:", feature_names)
+print("Class names:", class_names)
+# --- VISUALIZATION ---
+plt.figure(figsize=(15, 10))
+plot_tree(model, filled=True, feature_names=feature_names, class_names=class_names)
+plt.show()

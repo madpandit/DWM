@@ -1,0 +1,40 @@
+-- STAR SCHEMA (SQLite version, 3×3)
+PRAGMA foreign_keys = ON;
+
+-- Dimension tables
+CREATE TABLE dim_product(product_id INTEGER PRIMARY KEY, product_name TEXT, category TEXT);
+CREATE TABLE dim_customer(customer_id INTEGER PRIMARY KEY, customer_name TEXT, region TEXT);
+CREATE TABLE dim_date(date_key TEXT PRIMARY KEY);
+
+-- Fact table
+CREATE TABLE fact_sales(
+  sale_id INTEGER PRIMARY KEY, date_key TEXT,
+  product_id INTEGER, customer_id INTEGER,
+  quantity INTEGER, unit_price REAL, total_amount REAL,
+  FOREIGN KEY(product_id) REFERENCES dim_product(product_id),
+  FOREIGN KEY(customer_id) REFERENCES dim_customer(customer_id),
+  FOREIGN KEY(date_key) REFERENCES dim_date(date_key)
+);
+
+-- Sample data
+INSERT INTO dim_product VALUES
+ (1,'Phone','Electronics'),
+ (2,'Laptop','Electronics'),
+ (3,'Shirt','Apparel');
+INSERT INTO dim_customer VALUES
+ (101,'Alice','North'),
+ (102,'Bob','South'),
+ (103,'Charlie','East');
+INSERT INTO dim_date VALUES
+ ('2025-01-02'),('2025-01-05'),('2025-01-10');
+INSERT INTO fact_sales VALUES
+ (1,'2025-01-02',1,101,1,700,700),
+ (2,'2025-01-05',2,102,1,1200,1200),
+ (3,'2025-01-10',3,103,2,30,60);
+
+-- Quick check
+SELECT f.sale_id, d.date_key, p.product_name, c.customer_name, f.total_amount
+FROM fact_sales f
+JOIN dim_date d ON f.date_key=d.date_key
+JOIN dim_product p ON f.product_id=p.product_id
+JOIN dim_customer c ON f.customer_id=c.customer_id;

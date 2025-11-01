@@ -1,0 +1,37 @@
+-- SNOWFLAKE SCHEMA (SQLite version, 3×3)
+PRAGMA foreign_keys = ON;
+
+-- Split product into product + category tables
+CREATE TABLE dim_category(cat_id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT);
+CREATE TABLE dim_product_sf(product_id INTEGER PRIMARY KEY, product_name TEXT, cat_id INTEGER,
+  FOREIGN KEY(cat_id) REFERENCES dim_category(cat_id));
+
+CREATE TABLE dim_customer(customer_id INTEGER PRIMARY KEY, customer_name TEXT, region TEXT);
+CREATE TABLE dim_date(date_key TEXT PRIMARY KEY);
+CREATE TABLE fact_sales_snow(
+  sale_id INTEGER PRIMARY KEY, date_key TEXT, product_id INTEGER, customer_id INTEGER,
+  qty INTEGER, unit_price REAL, total REAL,
+  FOREIGN KEY(product_id) REFERENCES dim_product_sf(product_id),
+  FOREIGN KEY(customer_id) REFERENCES dim_customer(customer_id),
+  FOREIGN KEY(date_key) REFERENCES dim_date(date_key)
+);
+
+-- Sample data
+INSERT INTO dim_category(category) VALUES('Electronics'),('Apparel');
+INSERT INTO dim_product_sf(product_id,product_name,cat_id) VALUES
+ (1,'Phone',(SELECT cat_id FROM dim_category WHERE category='Electronics')),
+ (2,'Laptop',(SELECT cat_id FROM dim_category WHERE category='Electronics')),
+ (3,'Shirt',(SELECT cat_id FROM dim_category WHERE category='Apparel'));
+INSERT INTO dim_customer VALUES
+ (101,'Alice','North'),(102,'Bob','South'),(103,'Charlie','East');
+INSERT INTO dim_date VALUES('2025-01-02'),('2025-01-05'),('2025-01-10');
+INSERT INTO fact_sales_snow VALUES
+ (1,'2025-01-02',1,101,1,700,700),
+ (2,'2025-01-05',2,102,1,1200,1200),
+ (3,'2025-01-10',3,103,2,30,60);
+
+-- Quick check join
+SELECT p.product_name, c.category, f.total
+FROM fact_sales_snow f
+JOIN dim_product_sf p ON f.product_id=p.product_id
+JOIN dim_category c ON p.cat_id=c.cat_id;
